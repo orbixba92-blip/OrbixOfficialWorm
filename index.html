@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ZONA CACING ORBIX 👁️</title>
+    <style>
+        /* === RESET === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        /* === GAME CONTAINER === */
+        #gameContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #0a1a2a 0%, #000814 100%);
+            overflow: hidden;
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* === UI OVERLAY === */
+        .ui-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        /* === SCORE BOARD === */
+        .score-board {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 15px;
+            border: 2px solid #00ffaa;
+            box-shadow: 0 0 20px rgba(0, 255, 170, 0.3);
+        }
+        
+        .score-title {
+            color: #00ffaa;
+            font-size: 14px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .score-value {
+            color: #fff;
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ffaa;
+        }
+        
+        /* === LENGTH DISPLAY === */
+        .length-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 15px;
+            border: 2px solid #ff0064;
+            box-shadow: 0 0 20px rgba(255, 0, 100, 0.3);
+        }
+        
+        .length-title {
+            color: #ff0064;
+            font-size: 14px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .length-value {
+            color: #fff;
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #ff0064;
+        }
+        
+        /* === START SCREEN === */
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #0a1a2a 0%, #000814 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+        
+        .game-title {
+            font-size: 60px;
+            font-weight: bold;
+            background: linear-gradient(45deg, #00ffaa, #ff0064, #2196f3);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 30px rgba(0, 255, 170, 0.5);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .game-subtitle {
+            color: #00ffaa;
+            font-size: 20px;
+            margin-bottom: 40px;
+            text-shadow: 0 0 10px #00ffaa;
+        }
+        
+        .start-btn {
+            padding: 20px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(45deg, #ff0064, #ff00ff);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 20px;
+            box-shadow: 0 0 30px rgba(255, 0, 100, 0.5);
+            transition: all 0.3s;
+            pointer-events: auto;
+        }
+        
+        .start-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .controls-info {
+            color: #ccc;
+            margin-top: 30px;
+            text-align: center;
+            max-width: 500px;
+            padding: 0 20px;
+        }
+        
+        /* === FULLSCREEN BUTTON === */
+        #fullscreenBtn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid #00ffaa;
+            color: #00ffaa;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 150;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+        }
+        
+        /* === TOUCH JOYSTICK === */
+        .touch-area {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 40%;
+            z-index: 50;
+            display: none;
+        }
+        
+        /* === RESPONSIVE === */
+        @media (max-width: 768px) {
+            .game-title {
+                font-size: 40px;
+            }
+            
+            .score-board, .length-display {
+                padding: 10px 15px;
+                top: 10px;
+            }
+            
+            .score-value, .length-value {
+                font-size: 24px;
+            }
+            
+            .touch-area {
+                display: block;
+            }
+        }
+        
+        /* === DEATH SCREEN === */
+        .death-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+        }
+        
+        .death-title {
+            color: #ff0064;
+            font-size: 50px;
+            margin-bottom: 20px;
+        }
+        
+        .death-score {
+            color: white;
+            font-size: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .restart-btn {
+            padding: 15px 40px;
+            font-size: 20px;
+            background: #00ffaa;
+            color: black;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Start Screen -->
+    <div id="startScreen">
+        <h1 class="game-title">ZONA CACING ORBIX 👁️</h1>
+        <p class="game-subtitle">Gerakkan mouse/sentuh layar untuk bermain</p>
+        <button class="start-btn" id="startGameBtn">START GAME</button>
+        <div class="controls-info">
+            <p>🎮 GERAK: Mouse/Touch untuk arah • MAKAN makanan untuk tumbuh</p>
+            <p>👁️ POWER-UP: Kumpulkan item spesial untuk kemampuan!</p>
+        </div>
+    </div>
+    
+    <!-- Game Container -->
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- Touch Area (Mobile Only) -->
+        <div class="touch-area" id="touchArea"></div>
+        
+        <!-- UI Overlay -->
+        <div class="ui-overlay">
+            <!-- Score -->
+            <div class="score-board">
+                <div class="score-title">SCORE</div>
+                <div class="score-value" id="scoreValue">0</div>
+            </div>
+            
+            <!-- Length -->
+            <div class="length-display">
+                <div class="length-title">PANJANG</div>
+                <div class="length-value" id="lengthValue">5</div>
+            </div>
+            
+            <!-- Fullscreen Button -->
+            <button id="fullscreenBtn">📱</button>
+        </div>
+        
+        <!-- Death Screen -->
+        <div class="death-screen" id="deathScreen">
+            <div class="death-title">GAME OVER</div>
+            <div class="death-score" id="finalScore">Score: 0</div>
+            <button class="restart-btn" id="restartBtn">MAIN LAGI</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // ZONA CACING ORBIX 👁️ - WORKING VERSION
+        // MOUSE/TOUCH CONTROLS FIXED!
+        // ============================================
+        
+        console.log('👁️ Zona Cacing Orbix Loading...');
+        
+        // === INITIALIZATION ===
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const deathScreen = document.getElementById('deathScreen');
+        let gameActive = false;
+        
+        // === FIXED INPUT SYSTEM ===
+        let targetX = canvas.width / 2;
+        let targetY = canvas.height / 2;
+        let isTouching = false;
+        
+        // === GAME STATE ===
+        const game = {
+            score: 0,
+            highScore: localStorage.getItem('orbixHighScore') || 0,
+            food: [],
+            powerUps: [],
+            particles: []
+        };
+        
+        // === PLAYER WORM ===
+        const player = {
+            x: 0,
+            y: 0,
+            angle: 0,
+            speed: 3,
+            segments: [],
+            length: 5,
+            targetLength: 5,
+            color: '#00ffaa',
+            name: 'ORBIX',
+            isDead: false,
+            boost: 1
+        };
+        
+        // === ENEMY WORMS ===
+        const enemies = [];
+        const enemyColors = ['#ff0064', '#2196f3', '#ff9900', '#9c27b0', '#00bcd4'];
+        
+        // === SETUP ===
+        function setup() {
+            resizeCanvas();
+            initPlayer();
+            createEnemies(4);
+            generateFood(30);
+            generatePowerUps(5);
+            
+            console.log('✅ Game setup complete');
+        }
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        function initPlayer() {
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            player.angle = 0;
+            player.segments = [];
+            player.length = 5;
+            player.targetLength = 5;
+            player.isDead = false;
+            
+            for (let i = 0; i < player.length; i++) {
+                player.segments.push({
+                    x: player.x - i * 10,
+                    y: player.y,
+                    size: Math.max(8, 20 - i * 0.5)
+                });
+            }
+        }
+        
+        function createEnemies(count) {
+            enemies.length = 0;
+            for (let i = 0; i < count; i++) {
+                const enemy = {
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    angle: Math.random() * Math.PI * 2,
+                    speed: 1.5 + Math.random(),
+                    segments: [],
+                    length: 3 + Math.floor(Math.random() * 7),
+                    color: enemyColors[i % enemyColors.length],
+                    name: ['RED', 'BLUE', 'YELLOW', 'PURPLE', 'CYAN'][i % 5],
+                    targetX: 0,
+                    targetY: 0
+                };
+                
+                for (let j = 0; j < enemy.length; j++) {
+                    enemy.segments.push({
+                        x: enemy.x - j * 10,
+                        y: enemy.y,
+                        size: Math.max(6, 15 - j * 0.5)
+                    });
+                }
+                
+                enemies.push(enemy);
+            }
+        }
+        
+        function generateFood(count) {
+            game.food = [];
+            for (let i = 0; i < count; i++) {
+                game.food.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: 4 + Math.random() * 4,
+                    color: `hsl(${Math.random() * 360}, 100%, 60%)`,
+                    type: 'normal'
+                });
+            }
+        }
+        
+        function generatePowerUps(count) {
+            game.powerUps = [];
+            const types = [
+                { color: '#ff00ff', symbol: '👁️', size: 12 },
+                { color: '#ffff00', symbol: '⚡', size: 12 },
+                { color: '#00ffff', symbol: '🛡️', size: 12 }
+            ];
+            
+            for (let i = 0; i < count; i++) {
+                const type = types[Math.floor(Math.random() * types.length)];
+                game.powerUps.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: type.size,
+                    color: type.color,
+                    symbol: type.symbol,
+                    type: type.symbol
+                });
+            }
+        }
+        
+        // === INPUT HANDLING - FIXED VERSION ===
+        function initInput() {
+            // Mouse movement
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                targetX = e.clientX - rect.left;
+                targetY = e.clientY - rect.top;
+                isTouching = true;
+            });
+            
+            // Touch movement
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (e.touches[0]) {
+                    const rect = canvas.getBoundingClientRect();
+                    targetX = e.touches[0].clientX - rect.left;
+                    targetY = e.touches[0].clientY - rect.top;
+                    isTouching = true;
+                }
+            }, { passive: false });
+            
+            // Touch start
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (e.touches[0]) {
+                    const rect = canvas.getBoundingClientRect();
+                    targetX = e.touches[0].clientX - rect.left;
+                    targetY = e.touches[0].clientY - rect.top;
+                    isTouching = true;
+                }
+            }, { passive: false });
+            
+            // Touch end
+            canvas.addEventListener('touchend', () => {
+                isTouching = false;
+            }, { passive: false });
+            
+            // If no input, move toward center
+            setInterval(() => {
+                if (!isTouching && gameActive) {
+                    targetX = canvas.width / 2;
+                    targetY = canvas.height / 2;
+                }
+            }, 100);
+        }
+        
+        // === GAME LOGIC ===
+        function update() {
+            if (!gameActive || player.isDead) return;
+            
+            // Calculate angle to target
+            const dx = targetX - player.x;
+            const dy = targetY - player.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            // Update player angle
+            if (distance > 5) {
+                player.angle = Math.atan2(dy, dx);
+            }
+            
+            // Move player
+            player.x += Math.cos(player.angle) * player.speed;
+            player.y += Math.sin(player.angle) * player.speed;
+            
+            // Wrap around screen edges
+            if (player.x < 0) player.x = canvas.width;
+            if (player.x > canvas.width) player.x = 0;
+            if (player.y < 0) player.y = canvas.height;
+            if (player.y > canvas.height) player.y = 0;
+            
+            // Update worm segments
+            player.segments.unshift({ x: player.x, y: player.y, size: 20 });
+            
+            // Remove tail if too long
+            while (player.segments.length > player.targetLength) {
+                player.segments.pop();
+            }
+            
+            // Update segment sizes
+            player.segments.forEach((seg, i) => {
+                seg.size = Math.max(8, 20 - i * 0.5);
+            });
+            
+            // Update enemies
+            enemies.forEach(enemy => {
+                // Simple AI: move toward random target
+                if (Math.random() < 0.02) {
+                    enemy.targetX = Math.random() * canvas.width;
+                    enemy.targetY = Math.random() * canvas.height;
+                }
+                
+                const edx = enemy.targetX - enemy.x;
+                const edy = enemy.targetY - enemy.y;
+                const edist = Math.sqrt(edx * edx + edy * edy);
+                
+                if (edist > 10) {
+                    enemy.angle = Math.atan2(edy, edx);
+                }
+                
+                enemy.x += Math.cos(enemy.angle) * enemy.speed;
+                enemy.y += Math.sin(enemy.angle) * enemy.speed;
+                
+                // Wrap enemy
+                if (enemy.x < 0) enemy.x = canvas.width;
+                if (enemy.x > canvas.width) enemy.x = 0;
+                if (enemy.y < 0) enemy.y = canvas.height;
+                if (enemy.y > canvas.height) enemy.y = 0;
+                
+                // Update enemy segments
+                enemy.segments.unshift({ x: enemy.x, y: enemy.y, size: 15 });
+                if (enemy.segments.length > enemy.length) {
+                    enemy.segments.pop();
+                }
+                
+                // Update enemy segment sizes
+                enemy.segments.forEach((seg, i) => {
+                    seg.size = Math.max(6, 15 - i * 0.5);
+                });
+            });
+            
+            // Check food collision
+            for (let i = game.food.length - 1; i >= 0; i--) {
+                const food = game.food[i];
+                const fdx = player.x - food.x;
+                const fdy = player.y - food.y;
+                const fdist = Math.sqrt(fdx * fdx + fdy * fdy);
+                
+                if (fdist < 20 + food.size) {
+                    // Eat food
+                    game.score += 10;
+                    player.targetLength += 1;
+                    
+                    // Create particles
+                    createParticles(food.x, food.y, 5, food.color);
+                    
+                    // Remove food and add new one
+                    game.food.splice(i, 1);
+                    game.food.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        size: 4 + Math.random() * 4,
+                        color: `hsl(${Math.random() * 360}, 100%, 60%)`,
+                        type: 'normal'
+                    });
+                    
+                    updateUI();
+                }
+            }
+            
+            // Check power-up collision
+            for (let i = game.powerUps.length - 1; i >= 0; i--) {
+                const power = game.powerUps[i];
+                const pdx = player.x - power.x;
+                const pdy = player.y - power.y;
+                const pdist = Math.sqrt(pdx * pdx + pdy * pdy);
+                
+                if (pdist < 20 + power.size) {
+                    // Collect power-up
+                    game.score += 50;
+                    player.boost = 2;
+                    setTimeout(() => { player.boost = 1; }, 3000);
+                    
+                    createParticles(power.x, power.y, 10, power.color);
+                    game.powerUps.splice(i, 1);
+                    
+                    // Add new power-up
+                    setTimeout(() => {
+                        if (gameActive) {
+                          generatePowerUps(1);
+                        }
+                    }, 2000);
+                    
+                    updateUI();
+                }
+            }
+            
+            // Check enemy collision
+            enemies.forEach(enemy => {
+                const edx = player.x - enemy.x;
+                const edy = player.y - enemy.y;
+                const edist = Math.sqrt(edx * edx + edy * edy);
+                
+                if (edist < 30) {
+                    if (player.segments.length > enemy.segments.length) {
+                        // Player eats enemy
+                        game.score += enemy.segments.length * 20;
+                        player.targetLength += Math.floor(enemy.segments.length / 2);
+                        
+                        // Remove enemy
+                        const index = enemies.indexOf(enemy);
+                        enemies.splice(index, 1);
+                        
+                        // Add new enemy
+                        createEnemies(1);
+                        
+                        createParticles(enemy.x, enemy.y, 20, enemy.color);
+                        updateUI();
+                    } else if (player.segments.length < enemy.segments.length) {
+                        // Player dies
+                        gameOver();
+                    }
+                }
+            });
+            
+            // Update particles
+            for (let i = game.particles.length - 1; i >= 0; i--) {
+                const p = game.particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.02;
+                p.size *= 0.95;
+                
+                if (p.life <= 0) {
+                    game.particles.splice(i, 1);
+                }
+            }
+        }
+        
+        function createParticles(x, y, count, color) {
+            for (let i = 0; i < count; i++) {
+                game.particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    life: 1,
+                    color: color,
+                    size: Math.random() * 3 + 2
+                });
+            }
+        }
+        
+        // === DRAWING ===
+        function draw() {
+            // Clear with gradient
+            const gradient = ctx.createRadialGradient(
+                canvas.width/2, canvas.height/2, 0,
+                canvas.width/2, canvas.height/2, Math.max(canvas.width, canvas.height)
+            );
+            gradient.addColorStop(0, 'rgba(10, 26, 42, 0.5)');
+            gradient.addColorStop(1, 'rgba(0, 8, 20, 1)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            drawGrid();
+            
+            // Draw food
+            game.food.forEach(food => {
+                ctx.fillStyle = food.color;
+                ctx.beginPath();
+                ctx.arc(food.x, food.y, food.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Glow
+                ctx.shadowColor = food.color;
+                ctx.shadowBlur = 10;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+            
+            // Draw power-ups
+            game.powerUps.forEach(power => {
+                ctx.fillStyle = power.color;
+                ctx.beginPath();
+                ctx.arc(power.x, power.y, power.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw symbol
+                ctx.fillStyle = '#fff';
+                ctx.font = '20px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(power.symbol, power.x, power.y);
+                
+                // Pulsing effect
+                const pulse = Math.sin(Date.now() / 300) * 3;
+                ctx.shadowColor = power.color;
+                ctx.shadowBlur = 10 + pulse;
+                ctx.fillStyle = power.color;
+                ctx.beginPath();
+                ctx.arc(power.x, power.y, power.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+            
+            // Draw enemies
+            enemies.forEach(enemy => {
+                drawWorm(enemy.segments, enemy.color, enemy.name);
+            });
+            
+            // Draw player
+            drawWorm(player.segments, player.color, player.name);
+            
+            // Draw particles
+            game.particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+            
+            // Draw target cursor (debug)
+            if (isTouching && gameActive) {
+                ctx.strokeStyle = 'rgba(0, 255, 170, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(targetX, targetY, 10, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+        
+        function drawWorm(segments, color, name) {
+            // Draw segments
+            for (let i = 0; i < segments.length; i++) {
+                const seg = segments[i];
+                const alpha = 1 - (i / segments.length) * 0.5;
+                
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(seg.x, seg.y, seg.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Glow effect
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 10;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+            ctx.globalAlpha = 1;
+            
+            // Draw head
+            const head = segments[0];
+            if (head) {
+                // Head
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(head.x, head.y, head.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Eyes
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(head.x - head.size/3, head.y - head.size/4, head.size/4, 0, Math.PI * 2);
+                ctx.arc(head.x + head.size/3, head.y - head.size/4, head.size/4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(head.x - head.size/3, head.y - head.size/4, head.size/8, 0, Math.PI * 2);
+                ctx.arc(head.x + head.size/3, head.y - head.size/4, head.size/8, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Name
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(name, head.x, head.y - head.size - 5);
+            }
+        }
+        
+        function drawGrid() {
+            ctx.strokeStyle = 'rgba(0, 150, 255, 0.1)';
+            ctx.lineWidth = 1;
+            
+            // Vertical lines
+            for (let x = 0; x < canvas.width; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            // Horizontal lines
+            for (let y = 0; y < canvas.height; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+        
+        // === UI UPDATES ===
+        function updateUI() {
+            document.getElementById('scoreValue').textContent = game.score;
+            document.getElementById('lengthValue').textContent = player.segments.length;
+        }
+        
+        // === GAME FLOW ===
+        function startGame() {
+            startScreen.style.display = 'none';
+            deathScreen.style.display = 'none';
+            gameActive = true;
+            
+            // Reset game
+            game.score = 0;
+            game.food = [];
+            game.powerUps = [];
+            game.particles = [];
+            
+            initPlayer();
+            createEnemies(4);
+            generateFood(30);
+            generatePowerUps(5);
+            
+            updateUI();
+            console.log('▶️ Game started');
+        }
+        
+        function gameOver() {
+            gameActive = false;
+            player.isDead = true;
+            
+            // Death particles
+            createParticles(player.x, player.y, 30, player.color);
+            
+            // Update high score
+            if (game.score > game.highScore) {
+                game.highScore = game.score;
+                localStorage.setItem('orbixHighScore', game.highScore);
+            }
+            
+            // Show death screen
+            setTimeout(() => {
+                document.getElementById('finalScore').textContent = 
+                    `Score: ${game.score} | High Score: ${game.highScore}`;
+                deathScreen.style.display = 'flex';
+            }, 1000);
+            
+            console.log('💀 Game over');
+        }
+        
+        // === GAME LOOP ===
+        function gameLoop() {
+            if (gameActive) {
+                update();
+            }
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // === EVENT LISTENERS ===
+        document.getElementById('startGameBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', startGame);
+        
+        document.getElementById('fullscreenBtn').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        });
+        
+        window.addEventListener('resize', resizeCanvas);
+        
+        // === INITIALIZE ===
+        window.addEventListener('load', () => {
+            setup();
+            initInput();
+            gameLoop();
+            console.log('✅ Game ready! Controls working!');
+        });
+        
+        console.log('👁️ Zona Cacing Orbix Loaded!');
+    </script>
+</body>
+</html>
